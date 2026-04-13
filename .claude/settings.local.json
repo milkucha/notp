@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"/c/Users/milkucha/Desktop/DEV/mods/notp\" -name \"._*\" -delete)"
+    ]
+  }
+}
