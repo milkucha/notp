@@ -40,10 +40,13 @@ public class TeleportCommandMixin {
 			return;
 		}
 
-		Region src = Notp.getRegion(entity.getX(), entity.getZ());
-		Region dst = Notp.getRegion(x, z);
+		if (entity.getWorld() != world) {
+			throw Notp.getExceptionForRegion(null).create();
+		}
 
-		if (src == null || dst == null || src != dst) {
+		Region src = Notp.getRegion(entity.getX(), entity.getZ());
+
+		if (src == null || !src.contains(x, z)) {
 			throw Notp.getExceptionForRegion(src).create();
 		}
 	}

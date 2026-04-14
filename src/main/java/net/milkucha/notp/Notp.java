@@ -1,9 +1,12 @@
 package net.milkucha.notp;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.command.CommandManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.minecraft.text.Text;
@@ -22,6 +25,7 @@ public class Notp implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
 	private static List<Region> REGIONS = new ArrayList<>();
+	private static String OUT_OF_BOUNDS_MESSAGE = "You are outside the allowed teleport region! You must travel through space.";
 
 	public static class Region {
 		public int xMin, xMax, zMin, zMax;
@@ -55,16 +59,32 @@ public class Notp implements ModInitializer {
 		for (int i = 0; i < REGIONS.size(); i++) {
 			LOGGER.info("  region[{}] = {}", i, REGIONS.get(i));
 		}
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+			dispatcher.register(
+				CommandManager.literal("notp")
+					.requires(source -> source.hasPermissionLevel(2))
+					.then(CommandManager.literal("reload")
+						.executes(context -> {
+							loadConfig();
+							context.getSource().sendFeedback(
+								() -> Text.literal("notp: config reloaded (" + REGIONS.size() + " regions)"),
+								true
+							);
+							return 1;
+						})
+					)
+			)
+		);
 	}
 
-	private void loadConfig() {
+	private static void loadConfig() {
 		try {
 			Path configDir = FabricLoader.getInstance().getConfigDir();
 			Path configFilePath = configDir.resolve(MODID + ".json");
 
 			Files.createDirectories(configDir);
 
-			Gson gson = new Gson();
+			Gson gson = new GsonBuilder().setPrettyPrinting().create();
 			Config cfg;
 
 			if (Files.exists(configFilePath)) {
@@ -86,6 +106,10 @@ public class Notp implements ModInitializer {
 				}
 			}
 
+			if (cfg.outOfBoundsMessage != null && !cfg.outOfBoundsMessage.isBlank()) {
+				OUT_OF_BOUNDS_MESSAGE = cfg.outOfBoundsMessage;
+			}
+
 			if (cfg.regions == null || cfg.regions.isEmpty()) {
 				REGIONS = defaultRegions();
 			} else {
@@ -105,15 +129,15 @@ public class Notp implements ModInitializer {
 
 	private static List<Region> defaultRegions() {
 		List<Region> defaults = new ArrayList<>();
-		defaults.add(new Region(-50, 50, -50, 50,
-				"You are outside the allowed teleport region! You must travel through space."));
+		defaults.add(new Region(-250, 250, -250, 250,
+				"Player is outside the allowed teleport region! Travel must be done through space."));
 		return defaults;
 	}
 
 	private static Config defaultConfig() {
 		Config cfg = new Config();
-		cfg.regions.add(new Region(-50, 50, -50, 50,
-				"You are outside the allowed teleport region! You must travel through space."));
+		cfg.regions.add(new Region(-250, 250, -250, 250,
+				"Player is outside the allowed teleport region! Travel must be done through space."));
 		return cfg;
 	}
 
@@ -127,14 +151,13 @@ public class Notp implements ModInitializer {
 
 	public static boolean canTeleport(double srcX, double srcZ, double dstX, double dstZ) {
 		Region srcRegion = getRegion(srcX, srcZ);
-		Region dstRegion = getRegion(dstX, dstZ);
-		return srcRegion != null && srcRegion == dstRegion;
+		return srcRegion != null && srcRegion.contains(dstX, dstZ);
 	}
 
 	public static SimpleCommandExceptionType getExceptionForRegion(Region region) {
 		String msg = (region != null && region.message != null && !region.message.isBlank())
 				? region.message
-				: "You are outside the allowed teleport region! You must travel through space.";
+				: OUT_OF_BOUNDS_MESSAGE;
 		return new SimpleCommandExceptionType(Text.literal(msg));
 	}
 
@@ -147,5 +170,6 @@ public class Notp implements ModInitializer {
 
 	private static class Config {
 		List<Region> regions = new ArrayList<>();
+		String outOfBoundsMessage;
 	}
 }
