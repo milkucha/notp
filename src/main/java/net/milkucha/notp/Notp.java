@@ -67,7 +67,7 @@ public class Notp implements ModInitializer {
 						.executes(context -> {
 							loadConfig();
 							context.getSource().sendFeedback(
-								() -> Text.literal("notp: config reloaded (" + REGIONS.size() + " regions)"),
+								Text.literal("notp: config reloaded (" + REGIONS.size() + " regions)"),
 								true
 							);
 							return 1;
