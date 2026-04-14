@@ -25,7 +25,7 @@ public class Notp implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
 	private static List<Region> REGIONS = new ArrayList<>();
-	private static String OUT_OF_BOUNDS_MESSAGE = "You are outside the allowed teleport region! You must travel through space.";
+	private static String OUT_OF_BOUNDS_MESSAGE = "Player is outside the allowed teleport region! Travel must be done through space.";
 
 	public static class Region {
 		public int xMin, xMax, zMin, zMax;

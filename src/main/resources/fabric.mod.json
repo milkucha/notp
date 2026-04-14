@@ -17,9 +17,6 @@
 	"entrypoints": {
 		"main": [
 			"net.milkucha.notp.Notp"
-		],
-		"fabric-datagen": [
-			"net.milkucha.notp.NotpDataGenerator"
 		]
 	},
 	"mixins": [
@@ -27,11 +24,8 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.15.1",
-		"minecraft": "~1.20.1",
+		"minecraft": ">=1.20 <=1.20.4",
 		"java": ">=17",
 		"fabric-api": "*"
-	},
-	"suggests": {
-		"another-mod": "*"
 	}
 }
